@@ -22,7 +22,7 @@ by the bundled one, and uninstalling never removes them, since other mods share 
 without them. 14th_ua HP requires OpenWG GameFace (the overlay does not appear without
 it); the installer copies the same bundled copy along with it, under the same rule.
 
-Targets World of Tanks client **2.4.2.0**. The installer warns (but does not block) if
+Targets World of Tanks client **2.4.2.1**. The installer warns (but does not block) if
 your client reports a different version.
 
 ## Notes & disclaimers
@@ -51,8 +51,9 @@ your client reports a different version.
 
 Run `14th_ua-MiniModpack-Setup-<version>.exe`. It auto-detects your World of Tanks
 install folder (falling back to a manual picker) and the game's client version folder
-(`mods\<version>\`), then lets you choose which of the six mods to install. Fully
-restart World of Tanks afterwards to load them.
+(`mods\x.x.x.x\`, where x.x.x.x is your installed game version (shown in the
+launcher / game client), e.g. 2.4.2.1), then lets you choose which of the six mods to
+install. Fully restart World of Tanks afterwards to load them.
 
 ## Building
 
