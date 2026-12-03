@@ -4,7 +4,7 @@
 ;   1. Detects the World of Tanks install folder (registry + common paths), lets
 ;      the user confirm/override it, and validates it (version.xml present).
 ;   2. Resolves the client version (e.g. 2.4.1.0) and targets mods\<version>\.
-;   3. Lets the user pick which of the six bundled mods to install.
+;   3. Lets the user pick which of the seven bundled mods to install.
 ;   4. For each selected mod, removes any older build of that SAME mod already
 ;      in mods\<version>\ (so a re-install never double-loads two versions),
 ;      then installs the fresh .wotmod.
@@ -15,13 +15,13 @@
 ;      own installer) and never removed on uninstall (other mods share them).
 ;      14th_ua HP hard-requires OpenWG GameFace, so the same OpenWG copy (same
 ;      version-aware rule) also
-;      rides along whenever 14th_ua HP is selected. The other four mods are
+;      rides along whenever 14th_ua HP is selected. The other five mods are
 ;      dependency-free. No self-update check (YAGNI).
 ;
 ; Build:  see installer\build_installer.ps1  (needs Inno Setup's ISCC + the
 ;         payload staged by build\gather_payload.py).
 
-#define AppVer "1.6.0"
+#define AppVer "1.7.0"
 #define SupportedClientVersion "2.4.2.1"
 #include "..\payload\payload.iss"
 
@@ -59,6 +59,7 @@ Name: "rename"; Description: "UA Vehicle Rename"; Types: full custom
 Name: "spotting"; Description: "Spotting Calculator"; Types: full custom
 Name: "spotting\deps"; Description: "Settings-panel dependencies: Aslain ModMenu, ModsList API, OpenWG GameFace (each skipped if already installed)"; Types: full custom
 Name: "teamhp"; Description: "14th_ua HP (team HP bar; also installs OpenWG GameFace if missing)"; Types: full custom
+Name: "shellcaliber"; Description: "Shell Caliber (ammo tooltip title shows the shell's own name, with caliber)"; Types: full custom
 
 [Files]
 Source: "..\payload\{#HintSilencerWotmod}"; DestDir: "{code:GetModsVersionDir}"; Flags: ignoreversion; Components: hint
@@ -67,6 +68,7 @@ Source: "..\payload\{#NeutralReticleWotmod}"; DestDir: "{code:GetModsVersionDir}
 Source: "..\payload\{#UaRenameWotmod}"; DestDir: "{code:GetModsVersionDir}"; Flags: ignoreversion; Components: rename
 Source: "..\payload\{#SpottingWotmod}"; DestDir: "{code:GetModsVersionDir}"; Flags: ignoreversion; Components: spotting
 Source: "..\payload\{#TeamHpWotmod}"; DestDir: "{code:GetModsVersionDir}"; Flags: ignoreversion; Components: teamhp
+Source: "..\payload\{#ShellCaliberWotmod}"; DestDir: "{code:GetModsVersionDir}"; Flags: ignoreversion; Components: shellcaliber
 ; Vendor deps: copied only when no same-or-newer copy is installed (older
 ; copies are then deleted), never uninstalled (other mods share them) --
 ; mirrors spotting_calculator's own installer. OpenWG also serves 14th_ua HP
@@ -463,6 +465,8 @@ begin
       CleanStalePackage('{#SpottingIdPrefix}');
     if WizardIsComponentSelected('teamhp') then
       CleanStalePackage('{#TeamHpIdPrefix}');
+    if WizardIsComponentSelected('shellcaliber') then
+      CleanStalePackage('{#ShellCaliberIdPrefix}');
   end;
 end;
 

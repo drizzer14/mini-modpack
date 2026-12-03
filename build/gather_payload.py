@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Rebuild the six bundled mods and stage their .wotmod payloads for the installer.
+Rebuild the seven bundled mods and stage their .wotmod payloads for the installer.
 
   python build/gather_payload.py
 
@@ -8,7 +8,7 @@ What it does:
   1. For each sibling mod repo: refuses a dirty working tree or a HEAD that
      isn't tagged v<meta.xml version> (see _verify_sibling_clean), then runs
      the repo's own build/build_wotmod.py (with the interpreter that repo's
-     build requires -- Python 2.7 for the five that ship compiled .pyc,
+     build requires -- Python 2.7 for the six that ship compiled .pyc,
      plain Python 3 for class-icons-recolor which ships no Python at all).
   2. Copies each repo's freshly built dist\\*.wotmod into payload\\, then
      refuses to stage it if any shipped .pyc has an absolute path baked into
@@ -62,6 +62,7 @@ MODS = [
     ("ua-rename", "UaRename", PY27),
     ("spotting_calculator", "Spotting", PY27),
     ("14th_ua_hp", "TeamHp", PY27),
+    ("shell_caliber", "ShellCaliber", PY27),
 ]
 
 # 14th_ua HP hard-requires OpenWG GameFace; it reuses the copy staged from

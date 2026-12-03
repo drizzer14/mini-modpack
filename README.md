@@ -1,6 +1,6 @@
 # 14th_ua's Mini Modpack
 
-A single Windows installer bundling six 14th_ua World of Tanks mods:
+A single Windows installer bundling seven 14th_ua World of Tanks mods:
 
 - **14th_ua's Hint Silencer** (`com.14th_ua.hint_silencer`) - silences the always-on
   Scaleform button-hint panel.
@@ -13,8 +13,12 @@ A single Windows installer bundling six 14th_ua World of Tanks mods:
   rings around your own tank on the battle minimap.
 - **14th_ua HP** (`com.14th_ua.hp`) - an in-battle per-row team HP bar beside the
   players panels.
+- **Shell Caliber** (`com.14th_ua.shell_caliber`) - in battle, the ammo panel shell
+  tooltip title shows the shell's own name, with the caliber in front when the name
+  lacks it (e.g. "105 mm AP EX20").
 
-The first four have no vendor dependency and each installs standalone. Spotting
+Hint Silencer, Class Icons Recolor, Neutral Reticle, UA Vehicle Rename and Shell Caliber
+have no vendor dependency and each installs standalone. Spotting
 Calculator's settings panel needs Aslain ModMenu, ModsList API and OpenWG GameFace; the
 installer bundles them as a sub-option of Spotting Calculator and copies each one only if
 you don't already have the same or a newer version installed (an older copy is replaced
@@ -52,13 +56,13 @@ your client reports a different version.
 Run `14th_ua-MiniModpack-Setup-<version>.exe`. It auto-detects your World of Tanks
 install folder (falling back to a manual picker) and the game's client version folder
 (`mods\x.x.x.x\`, where x.x.x.x is your installed game version (shown in the
-launcher / game client), e.g. 2.4.2.1), then lets you choose which of the six mods to
+launcher / game client), e.g. 2.4.2.1), then lets you choose which of the seven mods to
 install. Fully restart World of Tanks afterwards to load them.
 
 ## Building
 
 ```powershell
-python build\gather_payload.py       # rebuilds all six mods, stages payload\ (+ payload\vendor\)
+python build\gather_payload.py       # rebuilds all seven mods, stages payload\ (+ payload\vendor\)
 installer\build_installer.ps1        # compiles the Inno Setup installer
 ```
 
@@ -68,6 +72,6 @@ Requires each sibling mod repo to be checked out next to this one
 (`..\hint-silencer`, `..\class-icons-recolor`, `..\neutral_reticle`, `..\ua-rename`,
 `..\spotting_calculator` - whose `installer\vendor\` also supplies the three vendor
 mods, sha256-checked against its `MANIFEST.json` - and `..\14th_ua_hp`, whose own
-`MANIFEST.json` must pin the same OpenWG GameFace file), Python 2.7 at
-`C:\Python27\python.exe` (five of the six ship compiled `.pyc`), and Inno Setup 6
+`MANIFEST.json` must pin the same OpenWG GameFace file, and `..\shell_caliber`), Python 2.7 at
+`C:\Python27\python.exe` (six of the seven ship compiled `.pyc`), and Inno Setup 6
 (`ISCC.exe`) for the installer compile step.
