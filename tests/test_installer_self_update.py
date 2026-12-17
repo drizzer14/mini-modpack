@@ -21,6 +21,11 @@ def test_iss_self_update_verifies_sha256():
     assert "releases.atom" in iss
     code = iss[iss.index("[Code]"):]
     assert "function DownloadAndRun" in code
+    body = code[code.index("function DownloadAndRun"):]
+    body = body[:body.index("\nend;")]
+    # the verify guard must come before anything is launched
+    assert "if not VerifyDownloadedSha256(" in body
+    assert body.index("if not VerifyDownloadedSha256(") < body.index("Exec(")
     assert "GetSHA256OfFile(" in code
     assert "Url + '.sha256'" in code
     assert "MaybeOfferUpdate()" in code[code.index("function NextButtonClick"):]

@@ -59,7 +59,7 @@ install folder (falling back to a manual picker) and the game's client version f
 launcher / game client), e.g. 2.4.2.2), then lets you choose which of the seven mods to
 install. Fully restart World of Tanks afterwards to load them.
 
-On start the installer checks GitHub for a newer modpack release and offers to download, verify (SHA-256) and run it.
+After you confirm the World of Tanks folder (when you leave the folder page) the installer checks GitHub for a newer modpack release and offers to download, verify (SHA-256) and run it.
 
 ## Building
 
@@ -77,3 +77,11 @@ mods, sha256-checked against its `MANIFEST.json` - and `..\14th_ua_hp`, whose ow
 `MANIFEST.json` must pin the same OpenWG GameFace file, and `..\shell_caliber`), Python 2.7 at
 `C:\Python27\python.exe` (six of the seven ship compiled `.pyc`), and Inno Setup 6
 (`ISCC.exe`) for the installer compile step.
+
+## Releasing
+
+The GitHub release must attach BOTH `dist\14th_ua-MiniModpack-Setup-<ver>.exe` and
+`dist\14th_ua-MiniModpack-Setup-<ver>.exe.sha256` (the installer's self-update refuses a
+download without the sidecar). Tag `v<AppVer>` on HEAD; title = tag; notes per the harness
+release skill. Check with `py -3 build\check_release.py --pre v<ver>` before publishing and
+`--post v<ver>` after.
