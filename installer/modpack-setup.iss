@@ -21,8 +21,8 @@
 ; Build:  see installer\build_installer.ps1  (needs Inno Setup's ISCC + the
 ;         payload staged by build\gather_payload.py).
 
-#define AppVer "1.7.0"
-#define SupportedClientVersion "2.4.2.1"
+#define AppVer "1.8.0"
+#define SupportedClientVersion "2.4.2.2"
 #include "..\payload\payload.iss"
 
 [Setup]
