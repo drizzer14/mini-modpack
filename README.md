@@ -59,6 +59,8 @@ install folder (falling back to a manual picker) and the game's client version f
 launcher / game client), e.g. 2.4.2.2), then lets you choose which of the seven mods to
 install. Fully restart World of Tanks afterwards to load them.
 
+On start the installer checks GitHub for a newer modpack release and offers to download, verify (SHA-256) and run it.
+
 ## Building
 
 ```powershell

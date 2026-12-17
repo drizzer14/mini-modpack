@@ -16,12 +16,20 @@
 ;      14th_ua HP hard-requires OpenWG GameFace, so the same OpenWG copy (same
 ;      version-aware rule) also
 ;      rides along whenever 14th_ua HP is selected. The other five mods are
-;      dependency-free. No self-update check (YAGNI).
+;      dependency-free.
+;   6. On leaving the folder page, checks GitHub for a newer modpack release and
+;      offers to download, SHA-256-verify and run its installer (same updater as
+;      Garage Progress Bar's).
 ;
 ; Build:  see installer\build_installer.ps1  (needs Inno Setup's ISCC + the
 ;         payload staged by build\gather_payload.py).
 
-#define AppVer "1.8.0"
+#define AppVer "1.8.1"
+; Used by the GitHub update check (see [Code]): the Atom feed + release-asset URLs
+; are built from these, and SetupBaseName must match this .exe's filename convention.
+#define RepoOwner     "drizzer14"
+#define RepoName      "mini-modpack"
+#define SetupBaseName "14th_ua-MiniModpack-Setup"
 #define SupportedClientVersion "2.4.2.2"
 #include "..\payload\payload.iss"
 
@@ -38,7 +46,7 @@ DirExistsWarning=no
 AppendDefaultDirName=no
 UsePreviousAppDir=no
 OutputDir=..\dist
-OutputBaseFilename=14th_ua-MiniModpack-Setup-{#AppVer}
+OutputBaseFilename={#SetupBaseName}-{#AppVer}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -86,7 +94,10 @@ SelectDirBrowseLabel=Confirm your World of Tanks installation folder (the one co
 
 [Code]
 var
-  GVersion: string;  { resolved game version, e.g. 2.4.1.0 }
+  GVersion: string;          { resolved game version, e.g. 2.4.1.0 }
+  GUpdateChecked: Boolean;   { the GitHub update check has run once this session }
+  GRelaunching: Boolean;     { a newer installer was launched; suppress cancel prompt }
+  DownloadPage: TDownloadWizardPage;
 
 { ---- WoT root / version detection (same shape as Garage Progress Bar's) --- }
 
@@ -375,7 +386,188 @@ begin
   end;
 end;
 
+{ ---- GitHub update check (ported from Garage Progress Bar's) ------------- }
+
+{ Case-insensitive test for a command-line switch (e.g. /SKIPUPDATECHECK). }
+function HasCmdParam(const P: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+    if CompareText(ParamStr(i), P) = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+{ Pull the newest release tag from a GitHub releases.atom feed -> "1.8.1".
+  The first /releases/tag/ link in the feed is the latest release. }
+function ParseAtomTag(S: AnsiString): string;
+var
+  p, i: Integer;
+  v: string;
+begin
+  Result := '';
+  p := Pos('/releases/tag/', S);
+  if p = 0 then
+    Exit;
+  i := p + Length('/releases/tag/');
+  if (i <= Length(S)) and ((S[i] = 'v') or (S[i] = 'V')) then
+    Inc(i);
+  v := '';
+  while (i <= Length(S)) and (((S[i] >= '0') and (S[i] <= '9')) or (S[i] = '.')) do
+  begin
+    v := v + S[i];
+    Inc(i);
+  end;
+  while (Length(v) > 0) and (v[Length(v)] = '.') do
+    v := Copy(v, 1, Length(v) - 1);
+  Result := v;
+end;
+
+{ Best-effort latest release version from the repo's Atom feed, or '' on failure.
+  The Atom feed needs no API token or User-Agent (unlike api.github.com). }
+function FetchLatestTag(): string;
+var
+  S: AnsiString;
+begin
+  Result := '';
+  try
+    DownloadTemporaryFile(
+      'https://github.com/{#RepoOwner}/{#RepoName}/releases.atom',
+      'modpack_releases.atom', '', nil);
+    if LoadStringFromFile(ExpandConstant('{tmp}\modpack_releases.atom'), S) then
+      Result := ParseAtomTag(S);
+  except
+    Result := '';  { offline / feed changed / parse failed -> stay silent }
+  end;
+end;
+
+{ Download <Url>.sha256 (a plain hex digest, optionally "sha256sum"-style "<hex>  name")
+  and compare it against the already-downloaded FileName's actual SHA-256. False if the
+  hash file is missing, unreadable, or doesn't match -- never runs an unverified binary. }
+function VerifyDownloadedSha256(Url, FileName: string): Boolean;
+var
+  hashFile, expected, actual: string;
+  hashText: AnsiString;
+  sp: Integer;
+begin
+  Result := False;
+  hashFile := FileName + '.sha256';
+  DownloadPage.Clear;
+  DownloadPage.Add(Url + '.sha256', hashFile, '');
+  DownloadPage.Show;
+  try
+    try
+      DownloadPage.Download;
+    except
+      Exit;  { no .sha256 published for this asset -> refuse to run it }
+    end;
+  finally
+    DownloadPage.Hide;
+  end;
+  if not LoadStringFromFile(ExpandConstant('{tmp}\' + hashFile), hashText) then
+    Exit;
+  expected := Trim(String(hashText));
+  sp := Pos(' ', expected);
+  if sp > 0 then
+    expected := Copy(expected, 1, sp - 1);  { "sha256sum" format: "<hex>  filename" }
+  actual := GetSHA256OfFile(ExpandConstant('{tmp}\' + FileName));
+  Result := (expected <> '') and (actual <> '') and (CompareText(expected, actual) = 0);
+end;
+
+{ Download the given installer asset into the temp dir, verify it against the pinned
+  <asset>.sha256 published on the release, and launch it. True on ok. }
+function DownloadAndRun(Url, FileName: string): Boolean;
+var
+  rc: Integer;
+begin
+  Result := False;
+  DownloadPage.Clear;
+  DownloadPage.Add(Url, FileName, '');
+  DownloadPage.Show;
+  try
+    try
+      DownloadPage.Download;
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    DownloadPage.Hide;
+  end;
+  if not Result then
+    Exit;
+  if not VerifyDownloadedSha256(Url, FileName) then
+  begin
+    Result := False;
+    MsgBox('Could not verify the downloaded update''s checksum (missing or mismatched ' +
+           '.sha256 on the release). Refusing to run it for your safety.'#13#10#13#10 +
+           'Opening the release page so you can download and verify it manually.',
+           mbError, MB_OK);
+    ShellExec('open',
+      'https://github.com/{#RepoOwner}/{#RepoName}/releases/latest', '', '',
+      SW_SHOWNORMAL, ewNoWait, rc);
+    Exit;
+  end;
+  Result := Exec(ExpandConstant('{tmp}\' + FileName), '', '',
+                 SW_SHOWNORMAL, ewNoWait, rc);
+end;
+
+{ If GitHub has a release newer than this installer, offer to fetch and run it.
+  Returns True when a newer installer was launched (caller should close). }
+function MaybeOfferUpdate(): Boolean;
+var
+  latest, assetName, assetUrl: string;
+begin
+  Result := False;
+  if HasCmdParam('/SKIPUPDATECHECK') then
+    Exit;
+
+  latest := FetchLatestTag();
+  if latest = '' then
+    Exit;
+
+  if CompareDottedVer(latest, '{#AppVer}') <= 0 then
+    Exit;  { already current }
+
+  if MsgBox('A newer version of 14th_ua''s Mini Modpack is available.'#13#10#13#10 +
+            'Latest available: ' + latest + #13#10 +
+            'This installer: {#AppVer}'#13#10#13#10 +
+            'Download and run the latest installer now?',
+            mbConfirmation, MB_YESNO) <> IDYES then
+    Exit;
+
+  assetName := '{#SetupBaseName}-' + latest + '.exe';
+  assetUrl := 'https://github.com/{#RepoOwner}/{#RepoName}/releases/download/v' +
+              latest + '/' + assetName;
+  if DownloadAndRun(assetUrl, assetName) then
+    Result := True
+  else
+    MsgBox('Could not download the new installer automatically.'#13#10 +
+           'You can get it manually from:'#13#10 +
+           'https://github.com/{#RepoOwner}/{#RepoName}/releases/latest'#13#10#13#10 +
+           'Setup will continue with the bundled version.',
+           mbInformation, MB_OK);
+end;
+
 { ---- wizard flow --------------------------------------------------------- }
+
+procedure InitializeWizard();
+begin
+  { Pre-create the download page reused by the self-update flow. }
+  DownloadPage := CreateDownloadPage('Checking for updates',
+    'Downloading the latest installer from GitHub...', nil);
+end;
+
+{ Don't show the "Exit Setup?" confirmation when we close to launch the newer one. }
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  if GRelaunching then
+    Confirm := False;
+end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
@@ -398,6 +590,21 @@ begin
              mbError, MB_OK);
       Result := False;
       Exit;
+    end;
+    { The WoT folder is confirmed. Check GitHub once; if a newer modpack installer
+      exists, fetch and launch it, then close this wizard. Best-effort -- silent
+      when offline / current. Runs before the client-version warning: a newer
+      modpack is the usual fix for a client mismatch. }
+    if not GUpdateChecked then
+    begin
+      GUpdateChecked := True;
+      if MaybeOfferUpdate() then
+      begin
+        GRelaunching := True;
+        Result := False;
+        WizardForm.Close;
+        Exit;
+      end;
     end;
     if GVersion <> '{#SupportedClientVersion}' then
     begin
